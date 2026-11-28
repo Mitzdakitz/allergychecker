@@ -7,7 +7,9 @@ const fixture = readFileSync(new URL('./fixtures/sample-allergies.md', import.me
 const realPath = new URL('../data/known-allergies.md', import.meta.url);
 const hasReal = existsSync(realPath);
 
-// Every non-placeholder data row of every table, as [sectionTitle, firstCell].
+// Every non-placeholder data row of every dictionary table (numbered allergen
+// sections, umbrella terms, suspected irritants), as [sectionTitle, firstCell].
+const DICTIONARY_SECTION = /^(\d+\.\s|umbrella terms|suspected irritants)/i;
 function tableRows(md) {
   const rows = [];
   let title = null;
@@ -15,7 +17,7 @@ function tableRows(md) {
   for (const line of md.split(/\r?\n/)) {
     const h = /^#{1,6}\s+(.*)$/.exec(line);
     if (h) { title = h[1]; headerSeen = false; continue; }
-    if (!line.trim().startsWith('|')) continue;
+    if (!line.trim().startsWith('|') || !DICTIONARY_SECTION.test(title ?? '')) continue;
     if (!headerSeen) { headerSeen = true; continue; }
     if (/^\|?\s*:?-{3,}/.test(line.trim())) continue;
     const first = line.trim().replace(/^\|/, '').split('|')[0].trim();
@@ -35,22 +37,25 @@ function allTexts(dict) {
 
 test('fixture: parses allergens, terms, umbrella terms and suspects', () => {
   const d = buildDictionary(fixture);
-  assert.equal(d.version, '2026-01-01');
-  assert.deepEqual(d.allergens.map((a) => a.id), ['testamine', 'fakeone']);
+  assert.equal(d.version, '2026-01-02');
+  assert.deepEqual(d.allergens.map((a) => a.id), ['testamine', 'fakeone', 'nofragrance']);
   const ta = d.allergens[0];
   assert.equal(ta.name, 'Testamine (TA)');
   assert.deepEqual(ta.terms.map((t) => [t.text, t.type]), [
     ['TA', 'exact'],
     ['Testamine', 'exact'],
     ['Testamine Sulfate', 'avoid'],
+    ['Testamine sulfate (TS)', 'avoid'],
     ['Testamide', 'related'],
   ]);
   assert.deepEqual(d.allergens[1].terms.map((t) => [t.text, t.type]), [
     ['Fakeone', 'exact'],
     ['Fakeone-2,5-Diol', 'avoid'],
+    ['Fake one', 'exact'],
   ]);
   assert.deepEqual(d.umbrellaTerms, [
-    { text: 'Parfum', verdict: 'May hide Testamine and Fakeone', appliesTo: ['testamine', 'fakeone'], source: 'leaflet' },
+    { text: 'Parfum', verdict: 'Possible match', appliesTo: ['testamine', 'fakeone'], source: 'leaflet' },
+    { text: 'Odour', verdict: 'Possible match, also Nofragrance', appliesTo: ['testamine', 'fakeone', 'nofragrance'], source: 'Claude' },
   ]);
   assert.deepEqual(d.suspects, [{ text: 'Irritol', notes: 'Reacted once' }]);
 });
@@ -76,9 +81,16 @@ test('rejects an unknown type, naming the row and the allowed types', () => {
   });
 });
 
-test('rejects duplicate terms, ignoring case, spaces and hyphens', () => {
-  const bad = fixture.replace('| Testamide | related |', '| testamine-sulfate | related |');
+test('rejects duplicate terms, ignoring case and repeated spaces', () => {
+  const bad = fixture.replace('| Testamide | related |', '| testamine  SULFATE | related |');
   assert.throws(() => buildDictionary(bad), /duplicate term/);
+  const across = fixture.replace('| Nofragrance | exact |', '| Testamide | exact |');
+  assert.throws(() => buildDictionary(across), /duplicate term "Testamide"/);
+});
+
+test('spelling variants (space or hyphen) are separate rows, not duplicates', () => {
+  const d = buildDictionary(fixture.replace('| Testamide | related |', '| Testamine-Sulfate | related |'));
+  assert.ok(d.allergens[0].terms.some((t) => t.text === 'Testamine-Sulfate'));
 });
 
 test('rejects malformed rows', () => {
@@ -88,13 +100,18 @@ test('rejects malformed rows', () => {
   assert.throws(() => buildDictionary(empty), /empty cell/);
 });
 
-test('rejects an umbrella term that names no allergen', () => {
-  const bad = fixture.replace('May hide Testamine and Fakeone', 'Possible');
-  assert.throws(() => buildDictionary(bad), /does not name any allergen/);
+test('rejects an umbrella term that applies to no allergen', () => {
+  const bad = fixture.replace('Apply to Testamine and Fakeone.', 'Fragrance words.');
+  assert.throws(() => buildDictionary(bad), /"Parfum" applies to no allergen/);
 });
 
 test('rejects a missing version date', () => {
-  assert.throws(() => buildDictionary(fixture.replace('Last updated: 2026-01-01', '')), /no version date/);
+  assert.throws(() => buildDictionary(fixture.replace('modified: 2026-01-02', '')), /no version date/);
+});
+
+test('rejects a numbered allergen section with no table', () => {
+  const bad = fixture.replace(/### 3\. Nofragrance[\s\S]*?\| Nofragrance \| exact \| leaflet \|\n/, '### 3. Nofragrance\nNo table.\n');
+  assert.throws(() => buildDictionary(bad), /"Nofragrance" has no table/);
 });
 
 test('real data: 8 allergens, every row exactly once, JSON up to date', { skip: !hasReal && 'data/known-allergies.md not added yet' }, () => {

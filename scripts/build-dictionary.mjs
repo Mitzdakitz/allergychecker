@@ -52,9 +52,11 @@ export function slugify(name) {
     .replace(/^-+|-+$/g, '');
 }
 
-// Key used to detect duplicate terms: case, spacing and hyphens ignored.
+// Key used to detect duplicate terms: case, repeated spaces and dash style
+// ignored. Deliberate spelling variants such as "Ethylhexyl glycerin" and
+// "Ethylhexylglycerin" are different rows, not duplicates.
 function termKey(text) {
-  return text.toLowerCase().replace(/[\s\-‐-―]+/g, '');
+  return text.toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s+/g, ' ').trim();
 }
 
 // Split the document into sections keyed by heading, each with its table rows.
@@ -66,11 +68,15 @@ function readSections(markdown) {
     const lineNo = i + 1;
     const heading = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (heading) {
-      current = { level: heading[1].length, title: heading[2], lineNo, header: null, rows: [] };
+      current = { level: heading[1].length, title: heading[2], lineNo, header: null, rows: [], prose: [] };
       sections.push(current);
       return;
     }
-    if (!current || !line.trim().startsWith('|')) return;
+    if (!current) return;
+    if (!line.trim().startsWith('|')) {
+      if (!current.header) current.prose.push(line);
+      return;
+    }
     const cells = splitRow(line);
     if (!current.header) {
       current.header = { cells: cells.map((c) => cleanCell(c).toLowerCase()), lineNo };
@@ -99,10 +105,25 @@ function requireColumns(section, row, expected) {
   }
 }
 
+// The version is the front matter "modified:" date, or failing that a line
+// such as "Last updated: 2026-11-27".
 function findVersion(markdown) {
-  const m = /(?:version|last\s+updated|updated)\s*[:\-–]?\s*\**\s*(\d{4}-\d{2}-\d{2})/i.exec(markdown);
-  if (!m) fail(null, 'no version date found: add a line such as "Last updated: 2026-11-27"');
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown);
+  const fromFront = front && /^modified:\s*(\d{4}-\d{2}-\d{2})\s*$/m.exec(front[1]);
+  if (fromFront) return fromFront[1];
+  const m = /(?:version|last\s+updated)\s*[:\-–]?\s*\**\s*(\d{4}-\d{2}-\d{2})/i.exec(markdown);
+  if (!m) fail(null, 'no version date found: add "modified: YYYY-MM-DD" to the front matter');
   return m[1];
+}
+
+function baseName(name) {
+  return name.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+}
+
+// Allergens whose names appear in a piece of text.
+function allergensNamedIn(text, allergens) {
+  const lower = text.toLowerCase();
+  return allergens.filter((a) => lower.includes(baseName(a.name).toLowerCase())).map((a) => a.id);
 }
 
 export function buildDictionary(markdown) {
@@ -143,7 +164,7 @@ export function buildDictionary(markdown) {
 
     // The heading name (without any bracketed abbreviation) and the
     // abbreviation itself are always exact terms.
-    const headingTerms = [name.replace(/\s*\([^)]*\)\s*/g, ' ').trim()];
+    const headingTerms = [baseName(name)];
     for (const abbr of name.matchAll(/\(([^)]+)\)/g)) headingTerms.push(abbr[1].trim());
     for (const text of headingTerms.reverse()) {
       if (terms.some((t) => termKey(t.text) === termKey(text))) continue;
@@ -161,6 +182,10 @@ export function buildDictionary(markdown) {
   const umbrellaTerms = [];
   const umbrella = sections.find((s) => /umbrella terms/i.test(s.title));
   if (!umbrella) fail(null, 'no "Umbrella Terms" section found');
+  // The section's own text (e.g. "Apply to Cinnamyl Alcohol and Amyl
+  // Cinnamal.") sets which allergens its terms can hide; a row's Verdict
+  // cell can name further allergens.
+  const sectionScope = allergensNamedIn(umbrella.prose.join(' '), allergens);
   if (umbrella.header) {
     const termCol = columnIndex(umbrella, 'term');
     const verdictCol = columnIndex(umbrella, 'verdict');
@@ -170,16 +195,10 @@ export function buildDictionary(markdown) {
       requireColumns(umbrella, row, umbrella.header.cells.length);
       const text = cleanCell(row.cells[termCol]);
       const verdictText = cleanCell(row.cells[verdictCol]);
-      const lowerVerdict = verdictText.toLowerCase();
-      // An umbrella term applies to every allergen named in its Verdict cell.
-      const appliesTo = allergens
-        .filter((a) => {
-          const base = a.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim().toLowerCase();
-          return lowerVerdict.includes(base);
-        })
-        .map((a) => a.id);
+      const rowScope = allergensNamedIn(verdictText, allergens);
+      const appliesTo = allergens.map((a) => a.id).filter((id) => sectionScope.includes(id) || rowScope.includes(id));
       if (appliesTo.length === 0) {
-        fail(row.lineNo, `umbrella term "${text}" does not name any allergen in its Verdict cell: ${row.raw}`);
+        fail(row.lineNo, `umbrella term "${text}" applies to no allergen: name them under the section heading (e.g. "Apply to ...") or in the Verdict cell`);
       }
       claim(text, 'as an umbrella term', row.lineNo);
       umbrellaTerms.push({ text, verdict: verdictText, appliesTo, source: cleanCell(row.cells[sourceCol]) });

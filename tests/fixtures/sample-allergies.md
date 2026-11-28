@@ -1,15 +1,23 @@
-# Synthetic test fixture (not real allergy data)
+---
+created: 2026-01-01
+modified: 2026-01-02
+---
+## Synthetic test fixture (not real allergy data)
 
-Last updated: 2026-01-01
+### Summary
 
-## Allergens
+| # | Allergen | What it is |
+|---|---|---|
+| 1 | Testamine (TA) | Not a real substance |
 
 ### 1. Testamine (TA)
+Some prose about the leaflet.
 
 | Name | Type | Source |
 |------|------|--------|
 | Testamine | exact | leaflet |
 | Testamine Sulfate | avoid | leaflet |
+| Testamine sulfate (TS) | avoid | Claude (bracket note) |
 | Testamide | related | research |
 
 ### 2. Fakeone
@@ -17,15 +25,24 @@ Last updated: 2026-01-01
 | Name | Type | Source |
 |------|------|--------|
 | Fakeone-2,5-Diol | **avoid** | leaflet |
+| Fake one | exact | leaflet |
 | *none yet* | | |
 
-## Umbrella Terms (Fragrance)
+### 3. Nofragrance
+
+| Name | Type | Source |
+|---|---|---|
+| Nofragrance | exact | leaflet |
+
+### Umbrella Terms (Fragrance)
+Apply to Testamine and Fakeone.
 
 | Term | Verdict | Source |
 |------|---------|--------|
-| Parfum | May hide Testamine and Fakeone | leaflet |
+| Parfum | Possible match | leaflet |
+| Odour | Possible match, also Nofragrance | Claude |
 
-## Suspected Irritants
+### Suspected Irritants
 
 | Name | Notes |
 |------|-------|
