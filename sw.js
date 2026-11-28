@@ -1,14 +1,19 @@
 // Offline support. Every app file is served from the cache at once, and a
 // fresh copy is fetched in the background, so a published update is used by
 // the following launch at the latest (and nothing waits on a weak signal).
-// Change CACHE when the list of files below changes.
-const CACHE = 'allergen-checker-v1';
+// Change CACHE when the list of files below changes. The barcode reader in
+// vendor/ is cached the first time it is used, not up front: scanning needs
+// a connection to look products up anyway. Product lookups go to other
+// sites and are never cached.
+const CACHE = 'allergen-checker-v2';
 const FILES = [
   './',
   'index.html',
   'css/style.css',
   'js/app.js',
   'js/engine.js',
+  'js/products.js',
+  'js/scanner.js',
   'data/dictionary.json',
   'manifest.webmanifest',
   'icons/icon.svg',
