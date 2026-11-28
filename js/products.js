@@ -178,3 +178,34 @@ export async function searchProducts(query, fetchFn = fetch) {
 export function addProductUrl(barcode) {
   return `${BEAUTY}/cgi/product.pl?type=search_or_add&action=process&code=${encodeURIComponent(barcode)}`;
 }
+
+// Places to look for an ingredients list the databases do not have. Each is
+// a search she opens and reads herself; nothing is fetched by the app.
+// Household products: UK law requires makers to publish an ingredient
+// datasheet online, so a datasheet search usually finds the full list.
+export function findElsewhereLinks(product) {
+  const name = cleanText(product?.name);
+  const brand = cleanText(product?.brand);
+  const named = name && !/^Barcode \d+$/.test(name);
+  const google = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  if (!named) {
+    return [{ label: 'Search the web for this barcode', url: google(`${product.code} ingredients`) }];
+  }
+  const q = brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${name}` : name;
+  const e = encodeURIComponent(q);
+  const links = [{ label: 'Search the web', url: google(`${q} ingredients`) }];
+  if (product.type === 'product') {
+    links.push({ label: "Maker's ingredient datasheet", url: google(`${q} ingredient datasheet`) });
+  }
+  if (product.type !== 'food') {
+    links.push(
+      { label: 'Boots', url: `https://www.boots.com/sitesearch?searchTerm=${e}` },
+      { label: 'Superdrug', url: `https://www.superdrug.com/search?text=${e}` },
+    );
+  }
+  links.push(
+    { label: 'Tesco', url: `https://www.tesco.com/groceries/en-GB/search?query=${e}` },
+    { label: "Sainsbury's", url: `https://www.sainsburys.co.uk/gol-ui/SearchResults/${e}` },
+  );
+  return links;
+}
