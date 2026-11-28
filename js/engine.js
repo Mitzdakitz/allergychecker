@@ -181,7 +181,7 @@ function reasonFor(h) {
     case 'exact':
       return baseName(h.allergenName).toLowerCase() === h.matchedTerm.toLowerCase()
         ? `${term} is one of your allergens`
-        : `${term} is another name for ${h.allergenName}`;
+        : `${term} is listed under your allergen ${h.allergenName}`;
     case 'avoid':
       return `Your ${h.allergenName} leaflet says avoid ${term}`;
     case 'related':

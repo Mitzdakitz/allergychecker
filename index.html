@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Allergen Checker</title>
+  <meta name="description" content="Paste an ingredients list to check it against your allergens.">
+  <meta name="theme-color" content="#1f4e79" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1a24" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Allergens">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Allergen Checker</h1>
+      <p class="disclaimer">A checking aid, not medical advice. Always read the label.</p>
+    </header>
+
+    <label for="ingredients" class="label">Ingredients list</label>
+    <textarea id="ingredients" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+      placeholder="Copy the ingredients, then tap Paste and check"></textarea>
+    <p id="hint" class="hint" hidden></p>
+
+    <div class="actions">
+      <button type="button" id="paste" class="primary">Paste and check</button>
+      <button type="button" id="check">Check</button>
+      <button type="button" id="clear">Clear</button>
+    </div>
+
+    <section id="result" aria-live="polite" aria-atomic="true"></section>
+
+    <details class="about">
+      <summary>About</summary>
+      <p>Checks pasted text against these allergens, their other names, substances the patch test leaflets say to avoid, related substances and fragrance terms that can hide them:</p>
+      <ul id="allergen-list"></ul>
+      <p>Allergen list dated <span id="dict-version">…</span>. Everything runs on this phone; nothing you paste is sent anywhere.</p>
+    </details>
+  </main>
+</body>
+</html>
