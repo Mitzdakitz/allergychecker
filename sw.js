@@ -5,7 +5,7 @@
 // vendor/ is cached the first time it is used, not up front: scanning needs
 // a connection to look products up anyway. Product lookups go to other
 // sites and are never cached.
-const CACHE = 'allergen-checker-v3';
+const CACHE = 'allergen-checker-v4';
 const FILES = [
   './',
   'index.html',
@@ -13,6 +13,7 @@ const FILES = [
   'js/app.js',
   'js/engine.js',
   'js/products.js',
+  'js/memory.js',
   'js/scanner.js',
   'data/dictionary.json',
   'manifest.webmanifest',

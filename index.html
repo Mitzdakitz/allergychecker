@@ -57,7 +57,6 @@
       </div>
       <p id="scan-status" class="status" aria-live="polite"></p>
       <div id="scan-actions" class="actions single" hidden>
-        <button type="button" id="scan-read-pack" class="primary" hidden>Read the ingredients from the pack</button>
         <button type="button" id="rescan">Scan again</button>
       </div>
       <form id="barcode-form" class="inline-form" autocomplete="off">
@@ -86,6 +85,8 @@
       <p>Checks ingredients against these allergens, their other names, substances the patch test leaflets say to avoid, related substances and fragrance terms that can hide them:</p>
       <ul id="allergen-list"></ul>
       <p>Allergen list dated <span id="dict-version">…</span>.</p>
+      <p id="saved-summary"></p>
+      <div class="actions single"><button type="button" id="forget-all" hidden>Forget all saved lists</button></div>
       <p>Pasted text is checked on this phone and never sent anywhere. Scanned barcodes and search words are sent to Open Beauty Facts and its sister databases to look products up; nothing else is.</p>
       <p>Product data from <a href="https://world.openbeautyfacts.org" rel="noopener" target="_blank">Open Beauty Facts</a>, <a href="https://world.openproductsfacts.org" rel="noopener" target="_blank">Open Products Facts</a> and <a href="https://world.openfoodfacts.org" rel="noopener" target="_blank">Open Food Facts</a>, available under the Open Database Licence. It is added by volunteers and can be missing, incomplete or out of date.</p>
       <p>Barcode reading by zxing-wasm (MIT licence).</p>

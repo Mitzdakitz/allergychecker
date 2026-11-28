@@ -369,3 +369,57 @@ button:disabled { opacity: 0.5; }
 button.secondary { grid-column: 1 / -1; }
 .product button.secondary { width: 100%; margin-top: 0.75rem; }
 .product-head .noimg { display: block; background: var(--border); }
+
+/* Finding a missing ingredients list */
+.find-title { font-weight: 700; margin-top: 0.75rem; }
+
+.links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 0.6rem;
+}
+
+.link-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  text-align: center;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+}
+
+.product .link-button { color: var(--accent); }
+
+/* Remember this list */
+.remember {
+  margin-top: 1rem;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1.5px dashed var(--accent);
+  border-radius: 14px;
+}
+
+.remember p { margin: 0 0 0.6rem; }
+
+.remember input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 0.6rem;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+}
+
+.remember button { width: 100%; }

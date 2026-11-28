@@ -1,7 +1,8 @@
 // Screen behaviour. Matching lives in engine.js, product lookup in
 // products.js and the camera in scanner.js.
 import { check } from './engine.js';
-import { normaliseBarcode, lookupBarcode, searchProducts, dataWarnings, addProductUrl, LookupError, KINDS, SOURCE_NAMES } from './products.js';
+import { normaliseBarcode, lookupBarcode, searchProducts, dataWarnings, addProductUrl, findElsewhereLinks, LookupError, KINDS, SOURCE_NAMES } from './products.js';
+import { createMemory } from './memory.js';
 
 const $ = (id) => document.getElementById(id);
 const textarea = $('ingredients');
@@ -31,6 +32,16 @@ const CHIPS = {
 let dictionary = null;
 let shownText = null;
 let previousValue = '';
+// The product whose ingredients are in the box, if any.
+let currentProduct = null;
+
+const memory = createMemory((() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+})());
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -105,10 +116,61 @@ function render(text) {
     }
     nodes.push(list);
   }
+  const remember = rememberBlock(text);
+  if (remember) nodes.push(remember);
   nodes.push(el('p', { class: 'footnote' }, 'A checking aid, not medical advice. Always read the label.'));
   result.replaceChildren(...nodes);
   result.querySelector('.banner').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+// ---------- Saved on this phone ----------
+
+// Offer to save the list in the box against the current product's barcode,
+// when the databases have no list for it (or to update a saved one).
+function rememberBlock(text) {
+  const p = currentProduct;
+  if (!p || (p.ingredients && !p.saved) || (p.saved && p.ingredients === text.replace(/\s+/g, ' ').trim())) return null;
+  const unnamed = /^Barcode \d+$/.test(p.name);
+  const nameInput = unnamed ? el('input', { id: 'remember-name', type: 'text', autocomplete: 'off', placeholder: 'e.g. Own-brand shower gel' }) : null;
+  const button = el('button', { type: 'button', class: 'secondary' }, p.saved ? 'Update the saved list' : 'Remember this list on this phone');
+  const block = el('div', { class: 'remember' },
+    el('p', {}, p.saved
+      ? `This differs from the list saved for ${p.name}.`
+      : `Save this list for ${unnamed ? `barcode ${p.code}` : p.name}, so scanning it next time shows the answer straight away, even offline.`),
+    unnamed ? el('label', { for: 'remember-name', class: 'label' }, 'Product name (optional)') : null,
+    nameInput,
+    button);
+  button.addEventListener('click', () => {
+    const name = cleanName(nameInput?.value) || p.name;
+    if (memory.save({ ...p, name }, text)) {
+      currentProduct = memory.get(p.code);
+      block.replaceChildren(el('p', {}, `Saved on this phone. Scanning barcode ${p.code} will show this list straight away.`));
+      updateSavedSummary();
+    } else {
+      block.replaceChildren(el('p', { class: 'error' }, 'Could not save: this phone is not letting the app store anything (for example in Private Browsing).'));
+    }
+  });
+  return block;
+}
+
+function cleanName(s) {
+  return String(s ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function updateSavedSummary() {
+  const n = memory.all().length;
+  $('saved-summary').textContent = n
+    ? `Ingredients lists saved on this phone: ${n}. They stay on this phone and are never sent anywhere.`
+    : 'No ingredients lists saved on this phone yet.';
+  $('forget-all').hidden = !n;
+}
+
+$('forget-all').addEventListener('click', () => {
+  if (!window.confirm('Forget every ingredients list saved on this phone?')) return;
+  memory.clear();
+  if (currentProduct?.saved) clearAll();
+  updateSavedSummary();
+});
 
 // ---------- Product card ----------
 
@@ -139,20 +201,33 @@ function readFromPackButton(label = 'Read the ingredients from the pack') {
 }
 
 function clearProduct() {
+  currentProduct = null;
   productCard.hidden = true;
   productCard.replaceChildren();
 }
 
-// Show a looked-up product and check its ingredients. A product with no
-// ingredients list is never checked: an empty list is not a clean result.
+function linkButtons(product) {
+  return el('div', { class: 'links' }, ...findElsewhereLinks(product).map((l) =>
+    el('a', { class: 'link-button', href: l.url, target: '_blank', rel: 'noopener' }, l.label)));
+}
+
+// Show a product (looked up, saved on this phone, or an unknown barcode)
+// and check its ingredients. A product with no ingredients list is never
+// checked: an empty list is not a clean result.
 function showProduct(product) {
-  const warnings = dataWarnings(product);
+  currentProduct = product;
+  const warnings = product.unknown ? [] : dataWarnings(product);
   const source = sourceName(product);
+  const origin = product.unknown
+    ? 'Not in the product databases yet'
+    : product.saved
+      ? `Saved on this phone on ${formatDate(product.savedAt)}`
+      : `From ${source}${product.updated ? `, updated ${formatDate(product.updated, false)}` : ''}`;
   const details = [
     product.brand ? el('p', { class: 'brand' }, product.brand) : null,
     el('p', { class: 'name' }, product.name),
-    el('p', { class: 'meta' }, `Barcode ${product.code}`),
-    el('p', { class: 'meta' }, `From ${source}${product.updated ? `, updated ${formatDate(product.updated, false)}` : ''}`),
+    /^Barcode \d+$/.test(product.name) ? null : el('p', { class: 'meta' }, `Barcode ${product.code}`),
+    el('p', { class: 'meta' }, origin),
   ];
   const card = [
     el('div', { class: 'product-head' },
@@ -162,12 +237,27 @@ function showProduct(product) {
   if (warnings.length) {
     card.push(el('ul', { class: 'warnings' }, ...warnings.map((w) => el('li', {}, w))));
   }
-  if (product.ingredients) {
+  if (product.saved) {
+    const forget = el('button', { type: 'button', class: 'secondary' }, 'Forget this saved list');
+    forget.addEventListener('click', () => {
+      memory.forget(product.code);
+      updateSavedSummary();
+      clearAll();
+      result.replaceChildren(el('p', { class: 'empty' }, `Forgotten. Scanning barcode ${product.code} will look it up in the databases again.`));
+    });
+    card.push(el('p', { class: 'meta' }, 'Saved by you, not checked by anyone else. If the pack looks different, read it again.'));
+    card.push(readFromPackButton('Read the pack again'), forget);
+  } else if (product.ingredients) {
     card.push(el('p', { class: 'meta' }, 'Check the list below against the pack if you can. ',
       el('a', { href: product.pageUrl, target: '_blank', rel: 'noopener' }, `View or correct it on ${source}`)));
   } else {
-    card.push(readFromPackButton());
-    card.push(el('p', { class: 'meta' }, 'Or ', el('a', { href: product.pageUrl, target: '_blank', rel: 'noopener' }, `add the ingredients on ${source}`), ' so they are there next time.'));
+    card.push(
+      el('p', { class: 'find-title' }, 'Find the ingredients'),
+      el('p', { class: 'meta' }, 'Open one of these, copy the ingredients list, come back and tap Paste and check.'),
+      linkButtons(product),
+      readFromPackButton(),
+      el('p', { class: 'meta' }, 'Or ', el('a', { href: product.pageUrl, target: '_blank', rel: 'noopener' },
+        product.unknown ? 'add the product on Open Beauty Facts' : `add the ingredients on ${source}`), ' so they are there for everyone next time.'));
   }
   productCard.replaceChildren(...card);
   productCard.hidden = false;
@@ -179,7 +269,7 @@ function showProduct(product) {
   } else {
     showHint('');
     shownText = null;
-    result.replaceChildren(el('p', { class: 'empty' }, 'Not checked: there is no ingredients list for this product.'));
+    result.replaceChildren(el('p', { class: 'empty' }, 'Not checked: there is no ingredients list for this product yet.'));
     productCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
@@ -203,7 +293,8 @@ async function pasteAndCheck() {
     showHint('The clipboard is empty. Copy the ingredients list first, or long-press in the box and choose Paste.');
     return;
   }
-  clearProduct();
+  // Keep the product shown if its list is being filled in from elsewhere.
+  if (currentProduct?.ingredients && !currentProduct.saved) clearProduct();
   setBox(text);
   render(text);
 }
@@ -289,7 +380,6 @@ let scanSeq = 0;
 
 async function startScan() {
   if (stopCamera) return;
-  $('scan-read-pack').hidden = true;
   const seq = ++scanSeq;
   const current = () => seq === scanSeq && !$('panel-scan').hidden;
   scanActions.hidden = true;
@@ -338,26 +428,34 @@ async function lookUp(rawCode) {
   }
   stopScan();
   scanActions.hidden = true;
+  const saved = memory.get(code);
+  if (saved) {
+    setScanStatus('');
+    $('barcode').value = '';
+    showProduct(saved);
+    return;
+  }
   setScanStatus(`Barcode ${code}: looking it up…`);
   try {
     const product = await lookupBarcode(code);
-    if (product) {
-      setScanStatus('');
-      $('barcode').value = '';
-      showProduct(product);
-    } else {
-      setScanStatus(`Barcode ${code} is not in the product databases yet. Read the ingredients from the pack instead, or `,
-        el('a', { href: addProductUrl(code), target: '_blank', rel: 'noopener' }, 'add the product on Open Beauty Facts'), '.');
-      scanActions.hidden = false;
-      $('scan-read-pack').hidden = false;
-    }
+    setScanStatus('');
+    $('barcode').value = '';
+    showProduct(product ?? {
+      code,
+      name: `Barcode ${code}`,
+      brand: '',
+      imageUrl: null,
+      ingredients: '',
+      type: 'beauty',
+      unknown: true,
+      pageUrl: addProductUrl(code),
+    });
   } catch (err) {
     setScanStatus(lookupMessage(err));
     scanActions.hidden = false;
   }
 }
 
-$('scan-read-pack').addEventListener('click', readFromPack);
 $('rescan').addEventListener('click', () => {
   stopScan();
   startScan();
@@ -386,39 +484,53 @@ function verdictOf(product) {
   return verdict === 'empty' ? 'missing' : verdict;
 }
 
+function resultItem(p) {
+  const v = verdictOf(p);
+  const meta = [p.saved ? 'Saved on this phone' : KINDS[p.type], p.brand, p.uk ? 'UK' : null].filter(Boolean).join(' · ');
+  const button = el('button', { type: 'button', class: 'result-item' },
+    productImage(p.imageUrl),
+    el('span', { class: 'text' },
+      el('span', { class: 'name' }, p.name),
+      el('span', { class: 'meta' }, meta)),
+    el('span', { class: `chip ${v}` }, CHIPS[v]));
+  button.addEventListener('click', () => showProduct(p));
+  return el('li', {}, button);
+}
+
+function webSearchLink(query) {
+  return el('a', { href: `https://www.google.com/search?q=${encodeURIComponent(`${query} ingredients`)}`, target: '_blank', rel: 'noopener' }, 'search the web for its ingredients');
+}
+
 $('search-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const query = $('search').value.trim();
   if (!query) return;
   $('search').blur();
   const seq = ++searchSeq;
-  searchResults.replaceChildren();
+  // Lists saved on this phone come first, and show even with no connection.
+  const saved = memory.search(query);
+  searchResults.replaceChildren(...saved.map(resultItem));
   searchStatus.textContent = 'Searching…';
   try {
-    const { products, failed } = await searchProducts(query);
+    const { products: found, failed } = await searchProducts(query);
     if (seq !== searchSeq) return;
+    const savedCodes = new Set(saved.map((p) => p.code));
+    const products = [...saved, ...found.filter((p) => !savedCodes.has(p.code))];
     const missing = failed.length
       ? ` ${failed.map((t) => SOURCE_NAMES[t]).join(' and ')} did not answer, so ${failed.length === 1 ? 'its' : 'their'} products are missing. Try again later for a full list.`
       : '';
     if (!products.length) {
-      searchStatus.textContent = `Nothing found for “${query}”. Try fewer or different words, or scan the barcode.${missing}`;
+      searchStatus.replaceChildren(`Nothing found for “${query}”. Try fewer or different words, scan the barcode, or `, webSearchLink(query), `.${missing}`);
       return;
     }
     const withList = products.filter((p) => p.ingredients).length;
-    searchStatus.textContent = `${products.length} products, ${withList} with an ingredients list. Tap one to see why.${missing}`;
-    searchResults.replaceChildren(...products.map((p) => {
-      const v = verdictOf(p);
-      const button = el('button', { type: 'button', class: 'result-item' },
-        productImage(p.imageUrl),
-        el('span', { class: 'text' },
-          el('span', { class: 'name' }, p.name),
-          el('span', { class: 'meta' }, [KINDS[p.type], p.brand, p.uk ? 'UK' : null].filter(Boolean).join(' · '))),
-        el('span', { class: `chip ${v}` }, CHIPS[v]));
-      button.addEventListener('click', () => showProduct(p));
-      return el('li', {}, button);
-    }));
+    searchStatus.replaceChildren(`${products.length} products, ${withList} with an ingredients list. Tap one to see why. Not here? `, webSearchLink(query), `.${missing}`);
+    searchResults.replaceChildren(...products.map(resultItem));
   } catch (err) {
-    if (seq === searchSeq) searchStatus.textContent = lookupMessage(err);
+    if (seq !== searchSeq) return;
+    searchStatus.textContent = saved.length
+      ? `Showing only lists saved on this phone. ${lookupMessage(err)}`
+      : lookupMessage(err);
   }
 });
 
@@ -439,6 +551,7 @@ async function loadDictionary() {
 }
 
 loadDictionary();
+updateSavedSummary();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

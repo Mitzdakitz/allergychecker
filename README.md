@@ -7,13 +7,15 @@ Three ways to get the ingredients in:
 - **Ingredients:** paste them, for example from an Amazon UK product page, or copied from a photo with iPhone Live Text.
 - **Scan:** point the camera at the barcode on the pack (or type the number) to look the product up.
 - **Search:** search by product name; every result shows its verdict, so it doubles as a way to find alternatives.
-- **Read text from the pack:** when a product is not in the databases or has no ingredients list, the app opens the text box so the iPhone's own Live Text ("Scan Text") can read the ingredients off the pack with the camera.
+- **Find the ingredients elsewhere:** when a product is not in the databases or has no ingredients list, buttons open a search for it on the web, at Boots, Superdrug, Tesco and Sainsbury's, and (for household products) for the maker's ingredient datasheet. Copy the list there, come back and tap Paste and check.
+- **Read text from the pack:** or the app opens the text box so the iPhone's own Live Text ("Scan Text") can read the ingredients off the pack with the camera.
+- **Remember it:** a list found either way can be saved on the phone against the barcode, so scanning that product again shows the answer straight away, even offline.
 
 Scan and Search both cover toiletries and cosmetics (Open Beauty Facts), household products such as cleaning products (Open Products Facts) and food (Open Food Facts).
 
 It never says a product is fine. The best it will say is "No known allergens found. Not a guarantee. Always read the label."
 
-- No accounts, no tracking, no server of its own. Pasted text is checked on the phone and never leaves it.
+- No accounts, no tracking, no server of its own. Pasted text is checked on the phone and never leaves it, and saved lists stay on the phone.
 - Scanned barcodes and search words are sent to [Open Beauty Facts](https://world.openbeautyfacts.org) and its sister databases, Open Products Facts and Open Food Facts, to look the product up. Their data is free and open, added by volunteers, and can be missing, incomplete or out of date.
 - Pasting and checking work offline once the app has been opened; scanning and searching need a connection.
 - Can be added to the iPhone Home Screen.
@@ -38,6 +40,19 @@ A looked-up product is shown with its name, photo, barcode, which database it ca
 - the list is **not marked as English** (cosmetic ingredient names are usually the same in every language, so this matters less than it sounds).
 
 When a product has no list, **Read the ingredients from the pack** focuses the text box and explains how to use the iPhone's **Scan Text**: tap in the box, tap Scan Text, point the camera at the ingredients and tap Insert. Text that arrives in an empty box all at once (from Scan Text or Paste) is checked straight away; typing is not. Scan Text is Apple's on-device text recognition, which reads small print on curved packs far better than anything a web page can run itself, and nothing is downloaded or sent anywhere. A web page cannot open it directly, so the app says what to tap.
+
+### Finding a missing list
+
+The open databases have no list for many products, and there is no better free source an app can use: the complete UK product data that supermarkets use is commercial. So when a list is missing, the app helps her find it:
+
+- **Find the ingredients** buttons open searches she reads herself: the web, Boots, Superdrug, Tesco and Sainsbury's (chemists are left out for food). For **household products**, a search for the maker's **ingredient datasheet**: UK law (the retained EU Detergents Regulation) requires makers of cleaning products to publish one, so it usually has the full list. A product not in the databases at all gets a web search for its barcode.
+- **Read the ingredients from the pack** uses Scan Text, as above.
+
+### Lists saved on this phone
+
+After checking a list for a product the databases have no list for, **Remember this list on this phone** saves it against the barcode (with a name, for a product not in the databases). Scanning that barcode again shows the saved list and its verdict straight away, with no lookup and no connection needed; saved lists also come first in Search, and still show when offline. The card says when it was saved and that it was saved by her, not checked by anyone else; lists over three years old get the same "formula may have changed" warning as database lists. **Read the pack again** or a new paste offers to update it, and **Forget this saved list** removes it. About shows how many are saved and can forget them all.
+
+Saved lists are kept in the browser's storage on the phone only: never sent anywhere, not backed up, and not shared between devices. Safari can clear a website's storage after a few weeks unused, but not for apps added to the Home Screen, so use the app from the Home Screen.
 
 Coverage is patchy. In testing, roughly a quarter to a half of UK toiletries found by name had an ingredients list, and household products (washing-up liquid, fabric softener) almost never did. Adding missing products to Open Beauty Facts needs a free account there, and helps everyone.
 
@@ -78,7 +93,8 @@ index.html              Check screen
 css/style.css           Styles (light and dark)
 js/app.js               Screen behaviour
 js/engine.js            Matching engine (pure, no DOM)
-js/products.js          Product lookup and search (pure, fetch passed in)
+js/products.js          Product lookup, search and find-elsewhere links (pure, fetch passed in)
+js/memory.js            Lists saved on this phone (pure, storage passed in)
 js/scanner.js           Camera barcode scanner
 vendor/zxing/           Barcode decoder (zxing-wasm, MIT licence)
 data/known-allergies.md Allergen list: edit this
@@ -128,6 +144,15 @@ Run these on a real iPhone in Safari after each release. Tick each one.
 - [ ] Do the same from the Ingredients tab with Read text from the pack.
 - [ ] Type a few words in an empty box: no verdict appears until you tap Check.
 
+**Find elsewhere and remember**
+- [ ] Scan a household product with no ingredients list (e.g. washing-up liquid). Find the ingredients shows Search the web, Maker's ingredient datasheet, Boots, Superdrug, Tesco and Sainsbury's.
+- [ ] Tap each button once: each opens a search for that product (not an error page). Note any that do not, so they can be fixed.
+- [ ] From the datasheet search, open the maker's datasheet, copy the ingredients, come back to the app and tap Paste and check: the product card stays, the verdict shows, and Remember this list on this phone is offered. Tap it.
+- [ ] Scan the same product again: it shows "Saved on this phone on …" and the verdict straight away. Try it in Aeroplane Mode too.
+- [ ] Scan something not in the databases: the card says so and offers a web search for the barcode. Paste a list, give it a name, remember it, scan again: the name and verdict show.
+- [ ] Search for a saved product's name: it comes first, marked Saved on this phone. In Aeroplane Mode, it still shows.
+- [ ] Forget this saved list, and in About, Forget all saved lists, both work.
+
 **Search**
 - [ ] Search for a product name, e.g. "Radox shower gel": results show with photo, kind (Toiletry, Household or Food), brand and a verdict chip; products with an ingredients list come first.
 - [ ] Search for a cleaning product (e.g. "Fairy liquid") and a food (e.g. "cinnamon biscuits"): both kinds appear.
@@ -145,7 +170,7 @@ Run these on a real iPhone in Safari after each release. Tick each one.
 - [ ] Tapping the text box does not zoom the page.
 
 **About**
-- [ ] Open About: it lists the eight allergens, the date of the allergen list, what is sent to the product databases, and the data credits.
+- [ ] Open About: it lists the eight allergens, the date of the allergen list, how many lists are saved on the phone, what is sent to the product databases, and the data credits.
 
 **Updates**
 - [ ] After a new version is pushed, open the app with a connection, close it, open it again: the change is there (for a dictionary change, check the date under About).
