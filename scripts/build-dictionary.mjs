@@ -46,7 +46,7 @@ export function slugify(name) {
   return name
     .replace(/\([^)]*\)/g, ' ')
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036F]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
@@ -56,7 +56,7 @@ export function slugify(name) {
 // ignored. Deliberate spelling variants such as "Ethylhexyl glycerin" and
 // "Ethylhexylglycerin" are different rows, not duplicates.
 function termKey(text) {
-  return text.toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s+/g, ' ').trim();
+  return text.toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, ' ').trim();
 }
 
 // Split the document into sections keyed by heading, each with its table rows.
@@ -111,7 +111,7 @@ function findVersion(markdown) {
   const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown);
   const fromFront = front && /^modified:\s*(\d{4}-\d{2}-\d{2})\s*$/m.exec(front[1]);
   if (fromFront) return fromFront[1];
-  const m = /(?:version|last\s+updated)\s*[:\-–]?\s*\**\s*(\d{4}-\d{2}-\d{2})/i.exec(markdown);
+  const m = /(?:version|last\s+updated)\s*[:\-\u2013]?\s*\**\s*(\d{4}-\d{2}-\d{2})/i.exec(markdown);
   if (!m) fail(null, 'no version date found: add "modified: YYYY-MM-DD" to the front matter');
   return m[1];
 }
