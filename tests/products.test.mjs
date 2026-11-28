@@ -67,20 +67,68 @@ test('lookup errors are explained, never treated as "nothing found"', async () =
   await assert.rejects(lookupBarcode('14100765', bad), (e) => e.kind === 'server');
 });
 
-test('search: products with ingredients first, then UK, then database order', async () => {
-  const f = fakeFetch(fixture('search-head-shoulders'));
-  const results = await searchProducts('  head   shoulders ', f);
-  assert.match(f.calls[0], /search_terms=head%20shoulders/);
-  assert.equal(results.length, 24);
-  const firstEmpty = results.findIndex((p) => !p.ingredients);
+// A fake fetch that answers each database from its own fixture; a body of
+// null makes that database fail.
+function routedFetch({ beauty, product, food }) {
+  const calls = [];
+  const fn = async (url) => {
+    calls.push(url);
+    const body = /openbeautyfacts/.test(url) ? beauty : /openproductsfacts/.test(url) ? product : /search\.openfoodfacts/.test(url) ? food : undefined;
+    if (body === undefined) throw new Error(`unexpected URL ${url}`);
+    if (body === null) return { ok: false, status: 503, json: async () => { throw new SyntaxError('html'); } };
+    return { ok: true, status: 200, json: async () => body };
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+const ALL = {
+  beauty: fixture('search-head-shoulders'),
+  product: fixture('search-household-fairy'),
+  food: fixture('search-food-cinnamon'),
+};
+
+test('search covers toiletries, household products and food', async () => {
+  const f = routedFetch(ALL);
+  const { products, failed } = await searchProducts('  head   shoulders ', f);
+  assert.deepEqual(failed, []);
+  assert.equal(f.calls.length, 3);
+  assert.ok(f.calls.some((u) => u.startsWith('https://world.openbeautyfacts.org/cgi/search.pl?search_terms=head%20shoulders&')));
+  assert.ok(f.calls.some((u) => u.startsWith('https://world.openproductsfacts.org/cgi/search.pl?search_terms=head%20shoulders&')));
+  assert.ok(f.calls.some((u) => u.startsWith('https://search.openfoodfacts.org/search?q=head%20shoulders&')));
+  const types = new Set(products.map((p) => p.type));
+  assert.deepEqual([...types].sort(), ['beauty', 'food', 'product']);
+  const food = products.find((p) => p.type === 'food');
+  assert.ok(!/^[a-z]{2}:/.test(food.brand), `brand prefix removed: ${food.brand}`);
+  assert.match(food.pageUrl, /^https:\/\/world\.openfoodfacts\.org\/product\//);
+  assert.match(products.find((p) => p.type === 'product').pageUrl, /openproductsfacts/);
+});
+
+test('search ranking: ingredients first, then UK, then each database in turn', async () => {
+  const { products } = await searchProducts('x', routedFetch(ALL));
+  const firstEmpty = products.findIndex((p) => !p.ingredients);
   assert.ok(firstEmpty > 0);
-  assert.ok(results.slice(firstEmpty).every((p) => !p.ingredients), 'no list after an empty one');
-  assert.equal(results[0].uk, true);
+  assert.ok(products.slice(firstEmpty).every((p) => !p.ingredients), 'no list after an empty one');
+  assert.equal(products[0].uk, true);
+  assert.equal(new Set(products.map((p) => p.code)).size, products.length, 'no duplicates');
+});
+
+test('search: one database failing still shows the others, and says so', async () => {
+  const { products, failed } = await searchProducts('x', routedFetch({ ...ALL, food: null }));
+  assert.deepEqual(failed, ['food']);
+  assert.ok(products.length > 0);
+  assert.ok(products.every((p) => p.type !== 'food'));
+});
+
+test('search: every database failing is an error, not "nothing found"', async () => {
+  await assert.rejects(searchProducts('x', routedFetch({ beauty: null, product: null, food: null })), (e) => e instanceof LookupError && e.kind === 'server');
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(searchProducts('x', offline), (e) => e.kind === 'offline');
 });
 
 test('search: empty query makes no request', async () => {
   const f = fakeFetch({});
-  assert.deepEqual(await searchProducts('  ', f), []);
+  assert.deepEqual(await searchProducts('  ', f), { products: [], failed: [] });
   assert.equal(f.calls.length, 0);
 });
 

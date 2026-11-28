@@ -7,11 +7,14 @@ Three ways to get the ingredients in:
 - **Ingredients:** paste them, for example from an Amazon UK product page, or copied from a photo with iPhone Live Text.
 - **Scan:** point the camera at the barcode on the pack (or type the number) to look the product up.
 - **Search:** search by product name; every result shows its verdict, so it doubles as a way to find alternatives.
+- **Read text from the pack:** when a product is not in the databases or has no ingredients list, the app opens the text box so the iPhone's own Live Text ("Scan Text") can read the ingredients off the pack with the camera.
+
+Scan and Search both cover toiletries and cosmetics (Open Beauty Facts), household products such as cleaning products (Open Products Facts) and food (Open Food Facts).
 
 It never says a product is fine. The best it will say is "No known allergens found. Not a guarantee. Always read the label."
 
 - No accounts, no tracking, no server of its own. Pasted text is checked on the phone and never leaves it.
-- Scanned barcodes and search words are sent to [Open Beauty Facts](https://world.openbeautyfacts.org) (which also covers its sister databases, Open Products Facts and Open Food Facts) to look the product up. Their data is free and open, added by volunteers, and can be missing, incomplete or out of date.
+- Scanned barcodes and search words are sent to [Open Beauty Facts](https://world.openbeautyfacts.org) and its sister databases, Open Products Facts and Open Food Facts, to look the product up. Their data is free and open, added by volunteers, and can be missing, incomplete or out of date.
 - Pasting and checking work offline once the app has been opened; scanning and searching need a connection.
 - Can be added to the iPhone Home Screen.
 
@@ -33,6 +36,8 @@ A looked-up product is shown with its name, photo, barcode, which database it ca
 - the list is **marked as incomplete**;
 - the list was **last updated over three years ago**, so the formula may have changed;
 - the list is **not marked as English** (cosmetic ingredient names are usually the same in every language, so this matters less than it sounds).
+
+When a product has no list, **Read the ingredients from the pack** focuses the text box and explains how to use the iPhone's **Scan Text**: tap in the box, tap Scan Text, point the camera at the ingredients and tap Insert. Text that arrives in an empty box all at once (from Scan Text or Paste) is checked straight away; typing is not. Scan Text is Apple's on-device text recognition, which reads small print on curved packs far better than anything a web page can run itself, and nothing is downloaded or sent anywhere. A web page cannot open it directly, so the app says what to tap.
 
 Coverage is patchy. In testing, roughly a quarter to a half of UK toiletries found by name had an ingredients list, and household products (washing-up liquid, fabric softener) almost never did. Adding missing products to Open Beauty Facts needs a free account there, and helps everyone.
 
@@ -117,8 +122,15 @@ Run these on a real iPhone in Safari after each release. Tick each one.
 - [ ] Switch to another app and back while on the Scan tab: the camera stops and restarts.
 - [ ] Refuse camera access (Settings, Safari, Camera, Deny): the Scan tab explains how to allow it and still offers typing the number.
 
+**Read text from the pack**
+- [ ] Scan a product with no ingredients list (most household products), then tap Read the ingredients from the pack. The text box is focused and the instructions appear.
+- [ ] Tap in the box: Scan Text is offered (in the menu above the box, or as an icon on the keyboard). Point it at the ingredients and tap Insert: the verdict appears without tapping Check.
+- [ ] Do the same from the Ingredients tab with Read text from the pack.
+- [ ] Type a few words in an empty box: no verdict appears until you tap Check.
+
 **Search**
-- [ ] Search for a product name, e.g. "Radox shower gel": results show with photo, brand and a verdict chip; products with an ingredients list come first.
+- [ ] Search for a product name, e.g. "Radox shower gel": results show with photo, kind (Toiletry, Household or Food), brand and a verdict chip; products with an ingredients list come first.
+- [ ] Search for a cleaning product (e.g. "Fairy liquid") and a food (e.g. "cinnamon biscuits"): both kinds appear.
 - [ ] Tap a result: it opens on the Ingredients tab with the product details and full explanation.
 - [ ] Search for nonsense: it says nothing was found.
 

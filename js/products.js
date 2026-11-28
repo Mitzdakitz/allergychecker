@@ -8,6 +8,12 @@ const SITES = {
   product: 'https://world.openproductsfacts.org',
   food: 'https://world.openfoodfacts.org',
 };
+// Open Food Facts' own name search is closed to apps; food is searched
+// through its separate search service instead.
+const FOOD_SEARCH = 'https://search.openfoodfacts.org/search';
+
+export const KINDS = { beauty: 'Toiletry', product: 'Household', food: 'Food' };
+export const SOURCE_NAMES = { beauty: 'Open Beauty Facts', product: 'Open Products Facts', food: 'Open Food Facts' };
 const FIELDS = [
   'code', 'product_name', 'product_name_en', 'brands', 'ingredients_text', 'ingredients_text_en',
   'lang', 'image_front_small_url', 'last_modified_t', 'states_tags', 'countries_tags', 'product_type',
@@ -42,16 +48,22 @@ function cleanText(s) {
   return String(s ?? '').replace(/\s+/g, ' ').trim();
 }
 
-export function toProduct(raw) {
+// Brands come as "A, B" or as ["xx:A", "B"].
+function firstBrand(brands) {
+  const first = Array.isArray(brands) ? brands[0] : cleanText(brands).split(',')[0];
+  return cleanText(first).replace(/^[a-z]{2}:/, '');
+}
+
+export function toProduct(raw, defaultType = 'beauty') {
   const english = cleanText(raw.ingredients_text_en);
   const any = cleanText(raw.ingredients_text);
   const ingredients = english || any;
-  const type = SITES[raw.product_type] ? raw.product_type : 'beauty';
+  const type = SITES[raw.product_type] ? raw.product_type : defaultType;
   const code = String(raw.code ?? '');
   return {
     code,
     name: cleanText(raw.product_name_en) || cleanText(raw.product_name) || 'Unnamed product',
-    brand: cleanText(raw.brands).split(',')[0]?.trim() ?? '',
+    brand: firstBrand(raw.brands),
     imageUrl: /^https:\/\//.test(raw.image_front_small_url ?? '') ? raw.image_front_small_url : null,
     ingredients,
     ingredientsLanguage: english ? 'en' : (raw.lang || null),
@@ -109,19 +121,58 @@ export async function lookupBarcode(barcode, fetchFn = fetch) {
   return toProduct({ code: barcode, ...json.product });
 }
 
-// Search Open Beauty Facts by name. Products with an ingredients list come
-// first, then those sold in the UK; otherwise the database's own order.
+const SEARCHES = [
+  {
+    type: 'beauty',
+    url: (q) => `${BEAUTY}/cgi/search.pl?search_terms=${q}&search_simple=1&json=1&page_size=24&fields=${FIELDS}&${APP}`,
+    list: (json) => json?.products,
+  },
+  {
+    type: 'product',
+    url: (q) => `${SITES.product}/cgi/search.pl?search_terms=${q}&search_simple=1&json=1&page_size=24&fields=${FIELDS}&${APP}`,
+    list: (json) => json?.products,
+  },
+  {
+    type: 'food',
+    url: (q) => `${FOOD_SEARCH}?q=${q}&page_size=24&fields=${FIELDS}`,
+    list: (json) => json?.hits,
+  },
+];
+
+// Search toiletries, household products and food by name, all at once.
+// Products with an ingredients list come first, then those sold in the UK;
+// otherwise each database's own order, taking one from each in turn.
+// Returns { products, failed }, where failed lists the databases that did
+// not answer. Throws only if none answered.
 export async function searchProducts(query, fetchFn = fetch) {
   const terms = cleanText(query);
-  if (!terms) return [];
-  const url = `${BEAUTY}/cgi/search.pl?search_terms=${encodeURIComponent(terms)}&search_simple=1&json=1&page_size=24&fields=${FIELDS}&${APP}`;
-  const json = await getJson(fetchFn, url);
-  const products = (json?.products ?? []).map(toProduct);
+  if (!terms) return { products: [], failed: [] };
+  const q = encodeURIComponent(terms);
+  const outcomes = await Promise.allSettled(SEARCHES.map((src) => getJson(fetchFn, src.url(q))));
+
+  const failed = [];
+  const found = [];
+  outcomes.forEach((o, s) => {
+    const src = SEARCHES[s];
+    const list = o.status === 'fulfilled' ? src.list(o.value) : null;
+    if (!Array.isArray(list)) {
+      failed.push(src.type);
+      return;
+    }
+    list.forEach((raw, i) => found.push({ p: toProduct(raw, src.type), i, s }));
+  });
+  if (failed.length === SEARCHES.length) {
+    const firstError = outcomes.find((o) => o.status === 'rejected')?.reason;
+    throw firstError instanceof LookupError ? firstError : new LookupError('server', 'The product databases sent an unreadable answer. Try again later.');
+  }
+
   const rank = (p) => (p.ingredients ? 0 : 2) + (p.uk ? 0 : 1);
-  return products
-    .map((p, i) => ({ p, i }))
-    .sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i)
-    .map(({ p }) => p);
+  const seen = new Set();
+  const products = found
+    .sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i || a.s - b.s)
+    .map(({ p }) => p)
+    .filter((p) => (seen.has(p.code) ? false : seen.add(p.code)));
+  return { products, failed };
 }
 
 export function addProductUrl(barcode) {

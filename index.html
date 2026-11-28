@@ -43,19 +43,21 @@
         <button type="button" id="paste" class="primary">Paste and check</button>
         <button type="button" id="check">Check</button>
         <button type="button" id="clear">Clear</button>
+        <button type="button" id="read-pack" class="secondary">Read text from the pack</button>
       </div>
 
       <section id="result" aria-live="polite" aria-atomic="true"></section>
     </section>
 
     <section id="panel-scan" role="tabpanel" aria-labelledby="tab-scan" hidden>
-      <p class="intro">Point the camera at the barcode on the pack.</p>
+      <p class="intro">Point the camera at the barcode on the pack. Works for toiletries, household products and food.</p>
       <div class="viewfinder">
         <video id="video" playsinline muted aria-label="Camera view"></video>
         <div class="guide" aria-hidden="true"></div>
       </div>
       <p id="scan-status" class="status" aria-live="polite"></p>
       <div id="scan-actions" class="actions single" hidden>
+        <button type="button" id="scan-read-pack" class="primary" hidden>Read the ingredients from the pack</button>
         <button type="button" id="rescan">Scan again</button>
       </div>
       <form id="barcode-form" class="inline-form" autocomplete="off">
@@ -71,7 +73,7 @@
       <form id="search-form" class="inline-form" role="search" autocomplete="off">
         <label for="search" class="label">Product name</label>
         <div class="row">
-          <input id="search" type="search" enterkeyhint="search" placeholder="e.g. Radox shower gel">
+          <input id="search" type="search" enterkeyhint="search" placeholder="e.g. Radox shower gel, Fairy liquid">
           <button type="submit">Search</button>
         </div>
       </form>

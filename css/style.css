@@ -345,7 +345,7 @@ button:disabled { opacity: 0.5; }
 .product > p { margin-top: 0.6rem; }
 .product-head { display: flex; gap: 12px; align-items: flex-start; }
 
-.product-head img {
+.product-head img, .product-head .noimg {
   flex: none;
   width: 72px;
   height: 72px;
@@ -365,3 +365,7 @@ button:disabled { opacity: 0.5; }
   background: color-mix(in srgb, var(--possible-bg) 22%, var(--surface));
   font-size: 0.95rem;
 }
+
+button.secondary { grid-column: 1 / -1; }
+.product button.secondary { width: 100%; margin-top: 0.75rem; }
+.product-head .noimg { display: block; background: var(--border); }
