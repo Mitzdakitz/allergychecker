@@ -1,7 +1,7 @@
 // Screen behaviour. Matching lives in engine.js, product lookup in
 // products.js and the camera in scanner.js.
 import { check } from './engine.js';
-import { normaliseBarcode, lookupBarcode, searchProducts, dataWarnings, addProductUrl, LookupError } from './products.js';
+import { normaliseBarcode, lookupBarcode, searchProducts, dataWarnings, addProductUrl, LookupError, KINDS, SOURCE_NAMES } from './products.js';
 
 const $ = (id) => document.getElementById(id);
 const textarea = $('ingredients');
@@ -30,6 +30,7 @@ const CHIPS = {
 
 let dictionary = null;
 let shownText = null;
+let previousValue = '';
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -39,6 +40,20 @@ function el(tag, attrs = {}, ...children) {
   }
   for (const c of children) if (c != null) node.append(c);
   return node;
+}
+
+function setBox(text) {
+  textarea.value = text;
+  previousValue = text;
+}
+
+// A product photo from the database, or a grey square if it fails to load.
+function productImage(url) {
+  const placeholder = () => el('span', { class: 'noimg', 'aria-hidden': 'true' });
+  if (!url) return placeholder();
+  const img = el('img', { src: url, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+  img.addEventListener('error', () => img.replaceWith(placeholder()), { once: true });
+  return img;
 }
 
 function showHint(message) {
@@ -98,7 +113,29 @@ function render(text) {
 // ---------- Product card ----------
 
 function sourceName(product) {
-  return { beauty: 'Open Beauty Facts', product: 'Open Products Facts', food: 'Open Food Facts' }[product.type];
+  return SOURCE_NAMES[product.type];
+}
+
+// Reading text off the pack uses the iPhone's own Live Text: "Scan Text"
+// in the text box's menu puts what the camera reads straight into the box.
+// It cannot be opened from a web page, so the app focuses the box and says
+// what to tap.
+const SCAN_TEXT_HELP = 'Tap in the box, then tap Scan Text (or the scan icon on the keyboard). Point the camera at the ingredients, then tap Insert. The check runs by itself. From a photo instead: open it in Photos, press and hold the text, choose Copy, then tap Paste and check.';
+
+function readFromPack() {
+  selectTab('ingredients');
+  setBox('');
+  shownText = null;
+  result.replaceChildren();
+  textarea.focus();
+  showHint(SCAN_TEXT_HELP);
+  textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function readFromPackButton(label = 'Read the ingredients from the pack') {
+  const button = el('button', { type: 'button', class: 'secondary' }, label);
+  button.addEventListener('click', readFromPack);
+  return button;
 }
 
 function clearProduct() {
@@ -119,7 +156,7 @@ function showProduct(product) {
   ];
   const card = [
     el('div', { class: 'product-head' },
-      product.imageUrl ? el('img', { src: product.imageUrl, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
+      productImage(product.imageUrl),
       el('div', {}, ...details)),
   ];
   if (warnings.length) {
@@ -129,17 +166,18 @@ function showProduct(product) {
     card.push(el('p', { class: 'meta' }, 'Check the list below against the pack if you can. ',
       el('a', { href: product.pageUrl, target: '_blank', rel: 'noopener' }, `View or correct it on ${source}`)));
   } else {
-    card.push(el('p', {}, 'Copy the ingredients from the pack with Live Text and paste them below, or ',
-      el('a', { href: product.pageUrl, target: '_blank', rel: 'noopener' }, `add them on ${source}`), '.'));
+    card.push(readFromPackButton());
+    card.push(el('p', { class: 'meta' }, 'Or ', el('a', { href: product.pageUrl, target: '_blank', rel: 'noopener' }, `add the ingredients on ${source}`), ' so they are there next time.'));
   }
   productCard.replaceChildren(...card);
   productCard.hidden = false;
 
   selectTab('ingredients');
-  textarea.value = product.ingredients;
+  setBox(product.ingredients);
   if (product.ingredients) {
     render(product.ingredients);
   } else {
+    showHint('');
     shownText = null;
     result.replaceChildren(el('p', { class: 'empty' }, 'Not checked: there is no ingredients list for this product.'));
     productCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -166,12 +204,12 @@ async function pasteAndCheck() {
     return;
   }
   clearProduct();
-  textarea.value = text;
+  setBox(text);
   render(text);
 }
 
 function clearAll() {
-  textarea.value = '';
+  setBox('');
   shownText = null;
   clearProduct();
   result.replaceChildren();
@@ -181,7 +219,16 @@ function clearAll() {
 
 // A result must never describe text other than what is in the box, so an
 // edit removes it until Check is tapped again.
+// Text arriving in an empty box all at once (Scan Text, or Paste from the
+// menu) is checked straight away. Typing adds a character at a time, so it
+// never triggers this.
 textarea.addEventListener('input', () => {
+  const arrivedAtOnce = !previousValue.trim() && textarea.value.trim().length >= 10;
+  previousValue = textarea.value;
+  if (arrivedAtOnce) {
+    render(textarea.value);
+    return;
+  }
   if (shownText !== null && textarea.value !== shownText) {
     shownText = null;
     result.replaceChildren(el('p', { class: 'empty' }, 'The text has changed. Tap Check to see the result.'));
@@ -191,6 +238,7 @@ textarea.addEventListener('input', () => {
 $('paste').addEventListener('click', pasteAndCheck);
 $('check').addEventListener('click', () => render(textarea.value));
 $('clear').addEventListener('click', clearAll);
+$('read-pack').addEventListener('click', readFromPack);
 
 // ---------- Tabs ----------
 
@@ -241,6 +289,7 @@ let scanSeq = 0;
 
 async function startScan() {
   if (stopCamera) return;
+  $('scan-read-pack').hidden = true;
   const seq = ++scanSeq;
   const current = () => seq === scanSeq && !$('panel-scan').hidden;
   scanActions.hidden = true;
@@ -297,9 +346,10 @@ async function lookUp(rawCode) {
       $('barcode').value = '';
       showProduct(product);
     } else {
-      setScanStatus(`Barcode ${code} is not in the product databases yet. Copy the ingredients from the pack with Live Text instead, or `,
+      setScanStatus(`Barcode ${code} is not in the product databases yet. Read the ingredients from the pack instead, or `,
         el('a', { href: addProductUrl(code), target: '_blank', rel: 'noopener' }, 'add the product on Open Beauty Facts'), '.');
       scanActions.hidden = false;
+      $('scan-read-pack').hidden = false;
     }
   } catch (err) {
     setScanStatus(lookupMessage(err));
@@ -307,6 +357,7 @@ async function lookUp(rawCode) {
   }
 }
 
+$('scan-read-pack').addEventListener('click', readFromPack);
 $('rescan').addEventListener('click', () => {
   stopScan();
   startScan();
@@ -344,21 +395,24 @@ $('search-form').addEventListener('submit', async (e) => {
   searchResults.replaceChildren();
   searchStatus.textContent = 'Searching…';
   try {
-    const products = await searchProducts(query);
+    const { products, failed } = await searchProducts(query);
     if (seq !== searchSeq) return;
+    const missing = failed.length
+      ? ` ${failed.map((t) => SOURCE_NAMES[t]).join(' and ')} did not answer, so ${failed.length === 1 ? 'its' : 'their'} products are missing. Try again later for a full list.`
+      : '';
     if (!products.length) {
-      searchStatus.textContent = `Nothing found for “${query}”. Try fewer or different words, or scan the barcode.`;
+      searchStatus.textContent = `Nothing found for “${query}”. Try fewer or different words, or scan the barcode.${missing}`;
       return;
     }
     const withList = products.filter((p) => p.ingredients).length;
-    searchStatus.textContent = `${products.length} products, ${withList} with an ingredients list. Tap one to see why.`;
+    searchStatus.textContent = `${products.length} products, ${withList} with an ingredients list. Tap one to see why.${missing}`;
     searchResults.replaceChildren(...products.map((p) => {
       const v = verdictOf(p);
       const button = el('button', { type: 'button', class: 'result-item' },
-        p.imageUrl ? el('img', { src: p.imageUrl, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('span', { class: 'noimg', 'aria-hidden': 'true' }),
+        productImage(p.imageUrl),
         el('span', { class: 'text' },
           el('span', { class: 'name' }, p.name),
-          el('span', { class: 'meta' }, [p.brand, p.uk ? 'UK' : null].filter(Boolean).join(' · '))),
+          el('span', { class: 'meta' }, [KINDS[p.type], p.brand, p.uk ? 'UK' : null].filter(Boolean).join(' · '))),
         el('span', { class: `chip ${v}` }, CHIPS[v]));
       button.addEventListener('click', () => showProduct(p));
       return el('li', {}, button);
