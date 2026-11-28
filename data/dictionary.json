@@ -1,0 +1,525 @@
+{
+  "version": "2026-11-27",
+  "allergens": [
+    {
+      "id": "paraphenylenediamine",
+      "name": "Paraphenylenediamine (PPD)",
+      "terms": [
+        {
+          "text": "Paraphenylenediamine",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "PPD",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "p-Phenylenediamine",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "para-Phenylenediamine",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "p-Phenylenediamine HCl",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "p-Phenylenediamine Sulfate",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "1,4-Diaminobenzene",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "1,4-Benzenediamine",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "CI 76060",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "Toluene-2,5-Diamine Sulfate",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "Toluene-2,5-Diamine",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "4-Toluenediamine",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "PTD",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "2-Nitro-p-Phenylenediamine",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "2-Nitro-4-Phenylenediamine",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "m-Aminophenol",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "p-Aminophenol",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "p-Methylaminophenol Sulfate",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "Methoxymethyl-p-Phenylenediamine",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "Methoxymethylparaphenylenediamine",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "Black henna",
+          "type": "related",
+          "source": "Claude"
+        },
+        {
+          "text": "N-Phenyl-p-Phenylenediamine",
+          "type": "related",
+          "source": "Claude"
+        }
+      ]
+    },
+    {
+      "id": "disperse-orange-3",
+      "name": "Disperse Orange 3",
+      "terms": [
+        {
+          "text": "Disperse Orange 3",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "4-[(4-Nitrophenyl)azo]benzenamine",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "4-Amino-4'-nitroazobenzene",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "CI 11005",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Orange 3",
+          "type": "exact",
+          "source": "leaflet"
+        }
+      ]
+    },
+    {
+      "id": "ethylhexylglycerin",
+      "name": "Ethylhexylglycerin",
+      "terms": [
+        {
+          "text": "Ethylhexylglycerin",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Ethylhexyl glycerin",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Sensiva CS 50",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Sensiva SC 50",
+          "type": "exact",
+          "source": "Claude (likely the correct trade name; keep both)"
+        },
+        {
+          "text": "Octoxyglycerin",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "3-(2-Ethylhexyloxy)propane-1,2-diol",
+          "type": "exact",
+          "source": "Claude"
+        }
+      ]
+    },
+    {
+      "id": "methylisothiazolinone",
+      "name": "Methylisothiazolinone (MI)",
+      "terms": [
+        {
+          "text": "Methylisothiazolinone",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Kathon",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Euxyl K 100",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Grotan K",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "MI",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "MIT",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "2-Methyl-4-isothiazolin-3-one",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "2-Methyl-3(2H)-isothiazolone",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "Neolone 950",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "Methylchloroisothiazolinone",
+          "type": "avoid",
+          "source": "leaflet"
+        },
+        {
+          "text": "MCI",
+          "type": "avoid",
+          "source": "Claude"
+        },
+        {
+          "text": "Octylisothiazolinone",
+          "type": "related",
+          "source": "leaflet (\"might also have problems\")"
+        },
+        {
+          "text": "Benzisothiazolinone",
+          "type": "related",
+          "source": "Claude"
+        }
+      ]
+    },
+    {
+      "id": "methyldibromoglutaronitrile",
+      "name": "Methyldibromoglutaronitrile (MDBGN)",
+      "terms": [
+        {
+          "text": "Methyldibromoglutaronitrile",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Methyldibromo Glutaronitrile",
+          "type": "exact",
+          "source": "Claude (INCI spacing)"
+        },
+        {
+          "text": "Dibromodicyanobutane",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Euxyl K 400",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Tektamer 38",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "MDBGN",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "1,2-Dibromo-2,4-dicyanobutane",
+          "type": "exact",
+          "source": "Claude"
+        }
+      ]
+    },
+    {
+      "id": "cinnamyl-alcohol",
+      "name": "Cinnamyl Alcohol",
+      "terms": [
+        {
+          "text": "Cinnamyl alcohol",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Cinnamic alcohol",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "3-Phenyl-2-propen-1-ol",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Gamma-Phenylallyl alcohol",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Phenyl-2-propenol",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Phenylallyl alcohol",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Styrone",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Styrylcarbinol",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Cinnamal",
+          "type": "related",
+          "source": "Claude"
+        },
+        {
+          "text": "Myroxylon Pereirae (Balsam of Peru)",
+          "type": "related",
+          "source": "Claude"
+        }
+      ]
+    },
+    {
+      "id": "amyl-cinnamal",
+      "name": "Amyl Cinnamal",
+      "terms": [
+        {
+          "text": "Amyl cinnamal",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "2-Benzylidene heptanal",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Alpha-Amyl-beta-phenylacrolein",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "2-Pentyl-3-phenylpropenoic acid",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Flomine",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "A-Amyl-cinnamaldehyde",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Heptanal, 2-(phenylmethylene)",
+          "type": "exact",
+          "source": "leaflet (one name; \"Heptanal\" alone must not match)"
+        },
+        {
+          "text": "Amylcinnamic aldehyde",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Jasminaldehyde",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Alpha-Amyl cinnamaldehyde",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Pentylcinnamaldehyde",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Amylcinnamaldehyde",
+          "type": "exact",
+          "source": "Claude"
+        },
+        {
+          "text": "Amylcinnamyl alcohol",
+          "type": "related",
+          "source": "Claude"
+        }
+      ]
+    },
+    {
+      "id": "caine-mix",
+      "name": "Caine Mix",
+      "terms": [
+        {
+          "text": "Caine Mix",
+          "type": "exact",
+          "source": "heading"
+        },
+        {
+          "text": "Benzocaine",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Amethocaine",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Tetracaine",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Cinchocaine",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Dibucaine",
+          "type": "exact",
+          "source": "leaflet"
+        },
+        {
+          "text": "Ethyl aminobenzoate",
+          "type": "exact",
+          "source": "Claude (chemical name for benzocaine)"
+        }
+      ]
+    }
+  ],
+  "umbrellaTerms": [
+    {
+      "text": "Parfum",
+      "verdict": "Possible match",
+      "appliesTo": [
+        "cinnamyl-alcohol",
+        "amyl-cinnamal"
+      ],
+      "source": "leaflet (handwritten)"
+    },
+    {
+      "text": "Fragrance",
+      "verdict": "Possible match",
+      "appliesTo": [
+        "cinnamyl-alcohol",
+        "amyl-cinnamal"
+      ],
+      "source": "leaflet (handwritten)"
+    },
+    {
+      "text": "Aroma",
+      "verdict": "Possible match",
+      "appliesTo": [
+        "cinnamyl-alcohol",
+        "amyl-cinnamal"
+      ],
+      "source": "leaflet (handwritten)"
+    },
+    {
+      "text": "Perfume",
+      "verdict": "Possible match",
+      "appliesTo": [
+        "cinnamyl-alcohol",
+        "amyl-cinnamal"
+      ],
+      "source": "Claude"
+    },
+    {
+      "text": "Flavour",
+      "verdict": "Possible match",
+      "appliesTo": [
+        "cinnamyl-alcohol",
+        "amyl-cinnamal"
+      ],
+      "source": "Claude"
+    },
+    {
+      "text": "Flavor",
+      "verdict": "Possible match",
+      "appliesTo": [
+        "cinnamyl-alcohol",
+        "amyl-cinnamal"
+      ],
+      "source": "Claude"
+    }
+  ],
+  "suspects": []
+}

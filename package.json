@@ -1,0 +1,10 @@
+{
+  "name": "allergychecker",
+  "private": true,
+  "type": "module",
+  "description": "Allergen ingredient checker PWA. No runtime dependencies.",
+  "scripts": {
+    "build:dict": "node scripts/build-dictionary.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}
