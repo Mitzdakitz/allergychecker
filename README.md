@@ -1,11 +1,18 @@
 # Allergen Checker
 
-A small web app for checking a product's ingredients list against a personal list of contact allergens. Paste the ingredients (for example from an Amazon UK product page, or copied from a photo with iPhone Live Text), and it says straight away whether the list contains any of the allergens, their other names, substances the patch test leaflets say to avoid, related substances or fragrance terms that can hide them, and shows exactly why.
+A small web app for checking a product's ingredients list against a personal list of contact allergens. It says straight away whether the list contains any of the allergens, their other names, substances the patch test leaflets say to avoid, related substances or fragrance terms that can hide them, and shows exactly why.
+
+Three ways to get the ingredients in:
+
+- **Ingredients:** paste them, for example from an Amazon UK product page, or copied from a photo with iPhone Live Text.
+- **Scan:** point the camera at the barcode on the pack (or type the number) to look the product up.
+- **Search:** search by product name; every result shows its verdict, so it doubles as a way to find alternatives.
 
 It never says a product is fine. The best it will say is "No known allergens found. Not a guarantee. Always read the label."
 
-- Runs entirely on the phone: no accounts, no tracking, no server, nothing pasted leaves the device.
-- Works offline once it has been opened.
+- No accounts, no tracking, no server of its own. Pasted text is checked on the phone and never leaves it.
+- Scanned barcodes and search words are sent to [Open Beauty Facts](https://world.openbeautyfacts.org) (which also covers its sister databases, Open Products Facts and Open Food Facts) to look the product up. Their data is free and open, added by volunteers, and can be missing, incomplete or out of date.
+- Pasting and checking work offline once the app has been opened; scanning and searching need a connection.
 - Can be added to the iPhone Home Screen.
 
 **A checking aid, not medical advice. Always read the label.**
@@ -17,6 +24,17 @@ It never says a product is fine. The best it will say is "No known allergens fou
 | Contains your allergens | Red, cross icon | An allergen, another name for it, or a substance the leaflet says to avoid |
 | Possible match: check the details | Amber, warning icon | A related substance, a fragrance term such as "Parfum" that can hide an allergen, a suspected irritant, or a word that looks like a misspelt allergen name (often a Live Text error) |
 | No known allergens found | Blue, information icon | Nothing in the dictionary matched |
+
+## Looked-up products
+
+A looked-up product is shown with its name, photo, barcode, which database it came from and when it was last updated. Its ingredients list goes into the same text box and checker as pasted text, so every verdict is explained the same way. The app also warns when:
+
+- there is **no ingredients list on record**: the product is then not checked at all, because an empty list is not a clean result. Copy the list from the pack with Live Text instead, or add it to the database;
+- the list is **marked as incomplete**;
+- the list was **last updated over three years ago**, so the formula may have changed;
+- the list is **not marked as English** (cosmetic ingredient names are usually the same in every language, so this matters less than it sounds).
+
+Coverage is patchy. In testing, roughly a quarter to a half of UK toiletries found by name had an ingredients list, and household products (washing-up liquid, fabric softener) almost never did. Adding missing products to Open Beauty Facts needs a free account there, and helps everyone.
 
 ## Updating the allergen list
 
@@ -55,6 +73,9 @@ index.html              Check screen
 css/style.css           Styles (light and dark)
 js/app.js               Screen behaviour
 js/engine.js            Matching engine (pure, no DOM)
+js/products.js          Product lookup and search (pure, fetch passed in)
+js/scanner.js           Camera barcode scanner
+vendor/zxing/           Barcode decoder (zxing-wasm, MIT licence)
 data/known-allergies.md Allergen list: edit this
 data/dictionary.json    Generated: do not edit
 scripts/                Dictionary build script
@@ -86,8 +107,24 @@ Run these on a real iPhone in Safari after each release. Tick each one.
 - [ ] Take or open a photo of an ingredients panel. Press and hold the text (or tap the Live Text button), Select All, Copy. Paste and check: hits are found, and any misread names show as "looks similar to".
 - [ ] Do the same from the Camera, pointing at a product.
 
+**Scan**
+- [ ] Open the Scan tab. Allow camera access when asked. (In the Home Screen app, iOS may ask again each time the app is reopened.)
+- [ ] Point the camera at the barcode on a toiletry (shampoo, shower gel, deodorant). Within a second or two it switches to the Ingredients tab with the product's name and photo; check the name matches the pack.
+- [ ] If it has an ingredients list: the verdict shows as for pasted text. Compare the list with the pack.
+- [ ] Scan a household product such as washing-up liquid: it most likely says there is no ingredients list on record, and shows no verdict.
+- [ ] Scan something not in the database (an own-brand product, say): it says so and offers Live Text or adding the product.
+- [ ] Type a barcode number instead and tap Look up: same result as scanning. Type a wrong digit: it says the number is not valid.
+- [ ] Switch to another app and back while on the Scan tab: the camera stops and restarts.
+- [ ] Refuse camera access (Settings, Safari, Camera, Deny): the Scan tab explains how to allow it and still offers typing the number.
+
+**Search**
+- [ ] Search for a product name, e.g. "Radox shower gel": results show with photo, brand and a verdict chip; products with an ingredients list come first.
+- [ ] Tap a result: it opens on the Ingredients tab with the product details and full explanation.
+- [ ] Search for nonsense: it says nothing was found.
+
 **Offline**
-- [ ] Open the app once with a connection. Turn on Aeroplane Mode. Close the app fully (swipe it away), reopen it from the Home Screen: it opens and checks text as normal.
+- [ ] Open the app once with a connection. Turn on Aeroplane Mode. Close the app fully (swipe it away), reopen it from the Home Screen: it opens and checks pasted text as normal.
+- [ ] Still in Aeroplane Mode, try Search or type a barcode: it says there is no connection.
 
 **Display and accessibility**
 - [ ] Switch to Dark Mode (Settings, Display and Brightness): everything is readable, the three banner colours are still distinct.
@@ -96,7 +133,7 @@ Run these on a real iPhone in Safari after each release. Tick each one.
 - [ ] Tapping the text box does not zoom the page.
 
 **About**
-- [ ] Open About: it lists the eight allergens and the date of the allergen list.
+- [ ] Open About: it lists the eight allergens, the date of the allergen list, what is sent to the product databases, and the data credits.
 
 **Updates**
 - [ ] After a new version is pushed, open the app with a connection, close it, open it again: the change is there (for a dictionary change, check the date under About).

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Allergen Checker</title>
-  <meta name="description" content="Paste an ingredients list to check it against your allergens.">
+  <meta name="description" content="Check an ingredients list against your allergens: paste it, scan a barcode or search for a product.">
   <meta name="theme-color" content="#1f4e79" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1a24" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
@@ -25,24 +25,68 @@
       <p class="disclaimer">A checking aid, not medical advice. Always read the label.</p>
     </header>
 
-    <label for="ingredients" class="label">Ingredients list</label>
-    <textarea id="ingredients" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-      placeholder="Copy the ingredients, then tap Paste and check"></textarea>
-    <p id="hint" class="hint" hidden></p>
+    <nav class="tabs" role="tablist" aria-label="How to check">
+      <button type="button" role="tab" id="tab-ingredients" aria-controls="panel-ingredients" aria-selected="true">Ingredients</button>
+      <button type="button" role="tab" id="tab-scan" aria-controls="panel-scan" aria-selected="false" tabindex="-1">Scan</button>
+      <button type="button" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="false" tabindex="-1">Search</button>
+    </nav>
 
-    <div class="actions">
-      <button type="button" id="paste" class="primary">Paste and check</button>
-      <button type="button" id="check">Check</button>
-      <button type="button" id="clear">Clear</button>
-    </div>
+    <section id="panel-ingredients" role="tabpanel" aria-labelledby="tab-ingredients">
+      <div id="product" class="product" hidden></div>
 
-    <section id="result" aria-live="polite" aria-atomic="true"></section>
+      <label for="ingredients" class="label">Ingredients list</label>
+      <textarea id="ingredients" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        placeholder="Copy the ingredients, then tap Paste and check"></textarea>
+      <p id="hint" class="hint" hidden></p>
+
+      <div class="actions">
+        <button type="button" id="paste" class="primary">Paste and check</button>
+        <button type="button" id="check">Check</button>
+        <button type="button" id="clear">Clear</button>
+      </div>
+
+      <section id="result" aria-live="polite" aria-atomic="true"></section>
+    </section>
+
+    <section id="panel-scan" role="tabpanel" aria-labelledby="tab-scan" hidden>
+      <p class="intro">Point the camera at the barcode on the pack.</p>
+      <div class="viewfinder">
+        <video id="video" playsinline muted aria-label="Camera view"></video>
+        <div class="guide" aria-hidden="true"></div>
+      </div>
+      <p id="scan-status" class="status" aria-live="polite"></p>
+      <div id="scan-actions" class="actions single" hidden>
+        <button type="button" id="rescan">Scan again</button>
+      </div>
+      <form id="barcode-form" class="inline-form" autocomplete="off">
+        <label for="barcode" class="label">Or type the barcode number</label>
+        <div class="row">
+          <input id="barcode" type="text" inputmode="numeric" pattern="[0-9 ]*" enterkeyhint="search" placeholder="e.g. 5000174194401">
+          <button type="submit">Look up</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+      <form id="search-form" class="inline-form" role="search" autocomplete="off">
+        <label for="search" class="label">Product name</label>
+        <div class="row">
+          <input id="search" type="search" enterkeyhint="search" placeholder="e.g. Radox shower gel">
+          <button type="submit">Search</button>
+        </div>
+      </form>
+      <p id="search-status" class="status" aria-live="polite"></p>
+      <ul id="search-results" class="results"></ul>
+    </section>
 
     <details class="about">
       <summary>About</summary>
-      <p>Checks pasted text against these allergens, their other names, substances the patch test leaflets say to avoid, related substances and fragrance terms that can hide them:</p>
+      <p>Checks ingredients against these allergens, their other names, substances the patch test leaflets say to avoid, related substances and fragrance terms that can hide them:</p>
       <ul id="allergen-list"></ul>
-      <p>Allergen list dated <span id="dict-version">…</span>. Everything runs on this phone; nothing you paste is sent anywhere.</p>
+      <p>Allergen list dated <span id="dict-version">…</span>.</p>
+      <p>Pasted text is checked on this phone and never sent anywhere. Scanned barcodes and search words are sent to Open Beauty Facts and its sister databases to look products up; nothing else is.</p>
+      <p>Product data from <a href="https://world.openbeautyfacts.org" rel="noopener" target="_blank">Open Beauty Facts</a>, <a href="https://world.openproductsfacts.org" rel="noopener" target="_blank">Open Products Facts</a> and <a href="https://world.openfoodfacts.org" rel="noopener" target="_blank">Open Food Facts</a>, available under the Open Database Licence. It is added by volunteers and can be missing, incomplete or out of date.</p>
+      <p>Barcode reading by zxing-wasm (MIT licence).</p>
     </details>
   </main>
 </body>
